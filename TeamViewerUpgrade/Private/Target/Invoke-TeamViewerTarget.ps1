@@ -6,6 +6,8 @@ function Invoke-TeamViewerTarget {
         [string]$Action = 'Upgrade',
 
         [string]$InstallerFile,
+        [string]$ConfigId,
+        [string]$AssignmentId,
         [string]$NewVersion,
         [bool]$Force,
         [bool]$Preview
@@ -73,12 +75,14 @@ function Invoke-TeamViewerTarget {
     }
 
     # 5b. Upgrade: install the new version and confirm it installed
-    $exitCode   = Install-TeamViewer -InstallerFile $InstallerFile
+    $exitCode   = Install-TeamViewer -InstallerFile $InstallerFile -ConfigId $ConfigId -AssignmentId $AssignmentId
     $newInstall = Get-TeamViewerInstall | Select-Object -First 1
     $result.NewVersion = $newInstall.DisplayVersion
 
-    if ($exitCode -eq 0 -and $newInstall) {
+    # 0 = success; 3010 / 1641 = MSI success, restart needed / started
+    if ($exitCode -in 0, 3010, 1641 -and $newInstall) {
         $result.Status = 'Upgraded'
+        if ($exitCode -ne 0) { $result.Notes = ("Restart required. " + $result.Notes).Trim() }
     }
     else {
         $result.Status = 'Failed'

@@ -40,6 +40,7 @@ PowerShell-TeamViewer-Upgrade/
         ├── Save-TeamViewerInstaller.ps1         # Download with -ConfigId
         ├── Copy-TeamViewerInstaller.ps1         # Use a file with -InstallerPath
         ├── Assert-TeamViewerSignature.ps1       # Checks the TeamViewer signature
+        ├── Get-TeamViewerInstallerVersion.ps1   # Version of an .exe or .msi
         ├── Invoke-TeamViewerOnComputer.ps1      # Local or remote session handling
         ├── Import-TeamViewerTargetFunction.ps1  # Sends Target functions to remote computers
         ├── New-TeamViewerResult.ps1             # Result row for Offline / Error
@@ -74,6 +75,12 @@ Use an installer you already downloaded (it is still checked for a TeamViewer si
 .\Start-TeamViewerUpgrade.ps1 -InstallerPath .\TeamViewer_Host_Setup_x64.exe -ComputerName PC-01, PC-02
 ```
 
+Install with no "Company assignment" prompt on the remote computer (uses the MSI and your assignment ID, both from the TeamViewer Management Console):
+
+```powershell
+.\Start-TeamViewerUpgrade.ps1 -InstallerPath .\TeamViewer_Host.msi -ConfigId 6f4sc3y -AssignmentId YOUR-ASSIGNMENT-ID -ComputerName PC-01, PC-02
+```
+
 Remove TeamViewer completely, without reinstalling:
 
 ```powershell
@@ -105,7 +112,8 @@ Start-TeamViewerUpgrade -ConfigId 1234 -ComputerName PC-01, PC-02 |
 | Parameter | Required | Description |
 |---|---|---|
 | `-ConfigId` | To upgrade | Your TeamViewer custom configuration ID (the end of your `custom.teamviewer.com/...` link) |
-| `-InstallerPath` | No | Use an installer you already downloaded instead of `-ConfigId` |
+| `-InstallerPath` | No | Use an installer you already downloaded (`.exe` or `.msi`). An `.msi` also needs `-ConfigId` |
+| `-AssignmentId` | No | Assigns the device to your company silently. Needs the `.msi` installer |
 | `-Remove` | No | Remove TeamViewer completely instead of upgrading. No download is needed |
 | `-ComputerName` | No | One or more computer names, separated by commas. Defaults to this computer |
 | `-Credential` | No | Admin account to use on remote computers |
@@ -133,6 +141,7 @@ A table with one row per computer:
 
 ## Things to Know
 
+- The custom `.exe` installer shows a **Company assignment** prompt ("Allow and finish") on the remote computer the first time TeamViewer starts. To install with no prompt, use the TeamViewer Host `.msi` with `-ConfigId` and `-AssignmentId`.
 - Deleting the TeamViewer registry keys can give a computer a new TeamViewer ID, so it may need to be reassigned in the TeamViewer Management Console.
 - If you are connected to a computer through TeamViewer, upgrading or removing it will drop your connection.
 - Test with `-WhatIf`, then on one computer, before running it on a full list.
