@@ -1,6 +1,12 @@
 function Remove-TeamViewerLeftover {
     # Deletes the leftovers that block a clean install.
+    # With -KeepSettings, the TeamViewer registry settings (device ID and
+    # company assignment) are left in place.
     # Returns a note for anything that could not be removed.
+    param(
+        [switch]$KeepSettings
+    )
+
     if (Get-Service -Name 'TeamViewer' -ErrorAction SilentlyContinue) {
         sc.exe delete TeamViewer | Out-Null
     }
@@ -10,11 +16,12 @@ function Remove-TeamViewerLeftover {
     }
 
     $leftovers = @(
-        'HKLM:\SOFTWARE\TeamViewer',
-        'HKLM:\SOFTWARE\WOW6432Node\TeamViewer',
         "$env:ProgramFiles\TeamViewer",
         "${env:ProgramFiles(x86)}\TeamViewer"
     )
+    if (-not $KeepSettings) {
+        $leftovers += 'HKLM:\SOFTWARE\TeamViewer', 'HKLM:\SOFTWARE\WOW6432Node\TeamViewer'
+    }
 
     foreach ($path in $leftovers) {
         if (Test-Path -Path $path) {
