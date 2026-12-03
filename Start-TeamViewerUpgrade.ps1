@@ -29,6 +29,9 @@
 .PARAMETER Force
     Reinstall even if the computer is already on the same or newer version.
 
+.PARAMETER KeepSettings
+    Keep the computer's TeamViewer ID, company assignment and options.
+
 .EXAMPLE
     .\Start-TeamViewerUpgrade.ps1 -ConfigId 1234
     Upgrades TeamViewer on this computer.
@@ -76,7 +79,11 @@ param(
 
     [Parameter(ParameterSetName = 'Upgrade')]
     [Parameter(ParameterSetName = 'UpgradeFromFile')]
-    [switch]$Force
+    [switch]$Force,
+
+    [Parameter(ParameterSetName = 'Upgrade')]
+    [Parameter(ParameterSetName = 'UpgradeFromFile')]
+    [switch]$KeepSettings
 )
 
 Import-Module -Name (Join-Path $PSScriptRoot 'TeamViewerUpgrade\TeamViewerUpgrade.psd1') -Force

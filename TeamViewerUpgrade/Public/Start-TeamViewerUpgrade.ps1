@@ -36,6 +36,11 @@ function Start-TeamViewerUpgrade {
     .PARAMETER Force
         Reinstall even if the computer is already on the same or newer version.
 
+    .PARAMETER KeepSettings
+        Keep the computer's TeamViewer ID, company assignment and options. The
+        TeamViewer registry settings are backed up before the uninstall, not
+        deleted, and put back if the uninstaller removed them.
+
     .EXAMPLE
         Start-TeamViewerUpgrade -ConfigId 1234 -ComputerName PC-01, PC-02
 
@@ -77,7 +82,11 @@ function Start-TeamViewerUpgrade {
 
         [Parameter(ParameterSetName = 'Upgrade')]
         [Parameter(ParameterSetName = 'UpgradeFromFile')]
-        [switch]$Force
+        [switch]$Force,
+
+        [Parameter(ParameterSetName = 'Upgrade')]
+        [Parameter(ParameterSetName = 'UpgradeFromFile')]
+        [switch]$KeepSettings
     )
 
     begin {
@@ -141,6 +150,7 @@ function Start-TeamViewerUpgrade {
                     AssignmentId  = $AssignmentId
                     NewVersion    = $newVersion
                     Force         = $Force.IsPresent
+                    KeepSettings  = $KeepSettings.IsPresent
                     Preview       = $preview
                 }
 
