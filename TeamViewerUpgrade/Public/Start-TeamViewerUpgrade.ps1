@@ -20,6 +20,11 @@ function Start-TeamViewerUpgrade {
         %LOCALAPPDATA%\TeamViewerUpgrade\settings.json (outside the repo). Any
         value that isn't there is asked for once and can be saved for next time.
 
+    .PARAMETER Config
+        Which saved config ID to use: OnAir or Office. If left out, you are asked.
+        The first time you use each one, you are asked for its config ID, which
+        can be saved for next time.
+
     .PARAMETER InstallerPath
         Use an installer you already downloaded (.exe or .msi) instead of
         downloading one. It is still checked for a valid TeamViewer signature.
@@ -58,8 +63,8 @@ function Start-TeamViewerUpgrade {
         Start-TeamViewerUpgrade -InstallerPath .\TeamViewer_Host_Setup_x64.exe -ComputerName PC-01, PC-02
 
     .EXAMPLE
-        Start-TeamViewerUpgrade -ComputerName PC-01, PC-02
-        Uses the values in your local settings file, and asks for any that are missing.
+        Start-TeamViewerUpgrade -Config Office -ComputerName PC-01, PC-02
+        Uses the saved Office config ID, and asks for any values that are missing.
 
     .EXAMPLE
         Start-TeamViewerUpgrade -Remove -ComputerName PC-01, PC-02 -WhatIf
@@ -70,6 +75,11 @@ function Start-TeamViewerUpgrade {
         [Parameter(ParameterSetName = 'UpgradeFromFile')]
         [ValidateNotNullOrEmpty()]
         [string]$ConfigId,
+
+        [Parameter(ParameterSetName = 'Upgrade')]
+        [Parameter(ParameterSetName = 'UpgradeFromFile')]
+        [ValidateSet('OnAir', 'Office')]
+        [string]$Config,
 
         [Parameter(Mandatory, ParameterSetName = 'UpgradeFromFile')]
         [ValidateScript({ Test-Path -Path $_ -PathType Leaf })]
@@ -129,7 +139,7 @@ function Start-TeamViewerUpgrade {
         # local settings file, asking for any that are missing
         if ($action -eq 'Upgrade') {
             $isMsi    = $InstallerPath -like '*.msi'
-            $settings = Get-TeamViewerSetting -ConfigId $ConfigId -AssignmentId $AssignmentId `
+            $settings = Get-TeamViewerSetting -ConfigId $ConfigId -Config $Config -AssignmentId $AssignmentId `
                             -ConditionalAccessServers $ConditionalAccessServers `
                             -NeedConfigId:(-not $InstallerPath -or $isMsi)
             $ConfigId                 = $settings.ConfigId
