@@ -7,15 +7,22 @@
     TeamViewerUpgrade folder next to this script and shows the results as a table.
 
 .PARAMETER ConfigId
-    Your TeamViewer custom configuration ID. Required to upgrade.
+    Your TeamViewer custom configuration ID. If left out, it is read from your
+    local settings file (%LOCALAPPDATA%\TeamViewerUpgrade\settings.json), or
+    you are asked for it.
 
 .PARAMETER InstallerPath
     Use an installer you already downloaded (.exe or .msi) instead of downloading one.
     An .msi also needs -ConfigId.
 
 .PARAMETER AssignmentId
-    Your TeamViewer assignment ID. With the MSI installer, assigns the device to
-    your company silently, without the "Company assignment" prompt.
+    Your TeamViewer assignment ID. Assigns the device to your company silently,
+    without the "Company assignment" prompt. If left out, it is read from your
+    local settings file (saved encrypted), or you are asked for it.
+
+.PARAMETER ConditionalAccessServers
+    TeamViewer Conditional Access servers to write to the registry. If left out,
+    they are read from your local settings file, or you are asked for them.
 
 .PARAMETER Remove
     Remove TeamViewer completely instead of upgrading it.
@@ -33,8 +40,9 @@
     Keep the computer's TeamViewer ID, company assignment and options.
 
 .EXAMPLE
-    .\Start-TeamViewerUpgrade.ps1 -ConfigId 1234
-    Upgrades TeamViewer on this computer.
+    .\Start-TeamViewerUpgrade.ps1
+    Upgrades TeamViewer on this computer. The first run asks for your config ID,
+    assignment ID and Conditional Access servers, and offers to save them.
 
 .EXAMPLE
     .\Start-TeamViewerUpgrade.ps1 -ConfigId 1234 -ComputerName PC-01, PC-02
@@ -43,8 +51,8 @@
     .\Start-TeamViewerUpgrade.ps1 -InstallerPath .\TeamViewer_Host_Setup_x64.exe -ComputerName PC-01, PC-02
 
 .EXAMPLE
-    .\Start-TeamViewerUpgrade.ps1 -InstallerPath .\TeamViewer_Host.msi -ConfigId 6f4sc3y -AssignmentId 0001ABC... -ComputerName PC-01
-    Silent install and company assignment with no prompt on the remote computer.
+    .\Start-TeamViewerUpgrade.ps1 -ComputerName (Get-Content .\computers.txt)
+    Upgrades every computer listed in a text file, one name per line.
 
 .EXAMPLE
     .\Start-TeamViewerUpgrade.ps1 -Remove -ComputerName PC-01, PC-02
@@ -55,7 +63,7 @@
 #>
 [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Upgrade')]
 param(
-    [Parameter(Mandatory, ParameterSetName = 'Upgrade')]
+    [Parameter(ParameterSetName = 'Upgrade')]
     [Parameter(ParameterSetName = 'UpgradeFromFile')]
     [ValidateNotNullOrEmpty()]
     [string]$ConfigId,
@@ -68,6 +76,10 @@ param(
     [Parameter(ParameterSetName = 'UpgradeFromFile')]
     [ValidateNotNullOrEmpty()]
     [string]$AssignmentId,
+
+    [Parameter(ParameterSetName = 'Upgrade')]
+    [Parameter(ParameterSetName = 'UpgradeFromFile')]
+    [string[]]$ConditionalAccessServers,
 
     [Parameter(Mandatory, ParameterSetName = 'Remove')]
     [switch]$Remove,
