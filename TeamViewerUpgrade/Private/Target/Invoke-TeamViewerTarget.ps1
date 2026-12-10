@@ -8,6 +8,7 @@ function Invoke-TeamViewerTarget {
         [string]$InstallerFile,
         [string]$ConfigId,
         [string]$AssignmentId,
+        [string[]]$ConditionalAccessServers,
         [string]$NewVersion,
         [bool]$Force,
         [bool]$KeepSettings,
@@ -95,7 +96,8 @@ function Invoke-TeamViewerTarget {
     }
 
     # 7b. Upgrade: install the new version and confirm it installed
-    $exitCode   = Install-TeamViewer -InstallerFile $InstallerFile -ConfigId $ConfigId -AssignmentId $AssignmentId
+    $exitCode   = Install-TeamViewer -InstallerFile $InstallerFile -ConfigId $ConfigId -AssignmentId $AssignmentId `
+                      -ConditionalAccessServers $ConditionalAccessServers
     $newInstall = Get-TeamViewerInstall | Select-Object -First 1
     $result.NewVersion = $newInstall.DisplayVersion
 
