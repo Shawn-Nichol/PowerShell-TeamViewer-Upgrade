@@ -1,6 +1,10 @@
 function Get-TeamViewerSetting {
     # Gets the config ID, assignment ID and Conditional Access servers.
     #
+    # You can save one config ID per named config (OnAir, Office). Pick one with
+    # -Config; if you don't, you are asked which one to use. The assignment ID
+    # and Conditional Access servers are shared by all configs.
+    #
     # For each value, in order:
     #   1. The value passed on the command line
     #   2. The value saved in your local settings file
@@ -14,6 +18,10 @@ function Get-TeamViewerSetting {
     [CmdletBinding()]
     param(
         [string]$ConfigId,
+
+        # OnAir or Office (checked by Start-TeamViewerUpgrade)
+        [string]$Config,
+
         [string]$AssignmentId,
         [string[]]$ConditionalAccessServers,
 
@@ -35,14 +43,32 @@ function Get-TeamViewerSetting {
     $savedNames = if ($saved) { @($saved.PSObject.Properties.Name) } else { @() }
     $changed    = $false
 
-    # --- Config ID ---
-    if (-not $ConfigId -and $savedNames -contains 'ConfigId' -and $saved.ConfigId) {
-        $ConfigId = $saved.ConfigId
+    # --- Config ID, one per named config ---
+    $configIds = [ordered]@{}
+    if ($savedNames -contains 'ConfigIds' -and $saved.ConfigIds) {
+        foreach ($p in $saved.ConfigIds.PSObject.Properties) {
+            if ($p.Value) { $configIds[$p.Name] = [string]$p.Value }
+        }
     }
+
     if (-not $ConfigId -and $NeedConfigId) {
-        $ConfigId = (Read-Host 'TeamViewer config ID').Trim()
-        if (-not $ConfigId) { throw 'A config ID is needed to download the installer.' }
-        $changed = $true
+        # Which config? Ask rather than guess, so the wrong build is never installed
+        while (-not $Config) {
+            $answer = (Read-Host 'Which TeamViewer config? (OnAir / Office)') -replace '[\s-]', ''
+            $match  = @('OnAir', 'Office') | Where-Object { $_ -eq $answer }
+            if ($match) { $Config = $match } else { Write-Host 'Type OnAir or Office.' -ForegroundColor Yellow }
+        }
+
+        if ($configIds.Contains($Config)) {
+            $ConfigId = $configIds[$Config]
+        }
+        else {
+            $ConfigId = (Read-Host "TeamViewer config ID for $Config").Trim()
+            if (-not $ConfigId) { throw 'A config ID is needed to download the installer.' }
+            $configIds[$Config] = $ConfigId
+            $changed = $true
+        }
+        Write-Host "Using the $Config config.`n" -ForegroundColor Cyan
     }
 
     # --- Assignment ID (saved encrypted; saved as empty means "don't assign") ---
@@ -93,7 +119,7 @@ function Get-TeamViewerSetting {
             }
 
             [ordered]@{
-                ConfigId                 = [string]$ConfigId
+                ConfigIds                = $configIds
                 AssignmentId             = $encrypted
                 ConditionalAccessServers = @($ConditionalAccessServers)
             } | ConvertTo-Json | Set-Content -Path $Path -Encoding UTF8 -WhatIf:$false -Confirm:$false
