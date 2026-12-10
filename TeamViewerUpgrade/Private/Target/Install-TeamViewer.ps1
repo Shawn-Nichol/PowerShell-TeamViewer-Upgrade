@@ -2,7 +2,8 @@ function Install-TeamViewer {
     # Silently runs the installer and returns its exit code.
     #   .msi : msiexec /qn with CUSTOMCONFIGID and ASSIGNMENTID, which assigns the
     #          device to your company without the "Company assignment" prompt
-    #   .exe : /S (the custom EXE shows the assignment prompt on first launch)
+    #   .exe : /S, then "TeamViewer.exe assignment --id" to assign the device
+    #          without the prompt (the EXE can't take ASSIGNMENTID during install)
     # The installer file is NOT deleted here: the caller owns the folder it lives in.
     param(
         [Parameter(Mandatory)]
@@ -23,5 +24,31 @@ function Install-TeamViewer {
     }
 
     Start-Sleep -Seconds 5
+
+    # EXE installs: assign the device afterwards, the same way TeamViewer's own
+    # deployment scripts do. MSI installs were already assigned by ASSIGNMENTID.
+    if ($AssignmentId -and $InstallerFile -notlike '*.msi' -and $install.ExitCode -eq 0) {
+        $tvExe = @("${env:ProgramFiles(x86)}\TeamViewer\TeamViewer.exe",
+                   "$env:ProgramFiles\TeamViewer\TeamViewer.exe") |
+                 Where-Object { Test-Path $_ } | Select-Object -First 1
+
+        # Wait up to 60 seconds for the TeamViewer service to start
+        for ($i = 0; $i -lt 12; $i++) {
+            if ((Get-Service -Name TeamViewer -ErrorAction SilentlyContinue).Status -eq 'Running') { break }
+            Start-Sleep -Seconds 5
+        }
+
+        if ($tvExe) {
+            $assign = Start-Process -FilePath $tvExe -Wait -PassThru -WindowStyle Hidden `
+                -ArgumentList 'assignment', '--id', $AssignmentId, '--retries=3', '--timeout=120'
+            if ($assign.ExitCode -ne 0) {
+                Write-Warning "TeamViewer assignment failed with exit code $($assign.ExitCode)."
+            }
+        }
+        else {
+            Write-Warning 'TeamViewer.exe not found, so the device was not assigned.'
+        }
+    }
+
     $install.ExitCode
 }
