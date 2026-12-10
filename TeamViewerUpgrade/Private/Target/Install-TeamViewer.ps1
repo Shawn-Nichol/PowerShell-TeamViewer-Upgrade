@@ -10,7 +10,9 @@ function Install-TeamViewer {
         [string]$InstallerFile,
 
         [string]$ConfigId,
-        [string]$AssignmentId
+        [string]$AssignmentId,
+
+        [string[]]$ConditionalAccessServers
     )
 
     if ($InstallerFile -like '*.msi') {
@@ -24,6 +26,12 @@ function Install-TeamViewer {
     }
 
     Start-Sleep -Seconds 5
+
+    # Conditional Access servers: set after install and before assignment,
+    # the same order as TeamViewer's deployment batch files
+    if ($ConditionalAccessServers -and $install.ExitCode -in 0, 3010, 1641) {
+        Set-TeamViewerConditionalAccess -Server $ConditionalAccessServers
+    }
 
     # EXE installs: assign the device afterwards, the same way TeamViewer's own
     # deployment scripts do. MSI installs were already assigned by ASSIGNMENTID.
