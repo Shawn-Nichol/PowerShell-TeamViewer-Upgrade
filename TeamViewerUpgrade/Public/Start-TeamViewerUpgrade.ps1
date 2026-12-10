@@ -12,8 +12,13 @@ function Start-TeamViewerUpgrade {
         install anything afterwards.
 
     .PARAMETER ConfigId
-        Your TeamViewer custom configuration ID. Required to upgrade, unless
-        -InstallerPath points to a custom .exe.
+        Your TeamViewer custom configuration ID. Needed to download the installer
+        or with an .msi. If left out, it comes from your local settings file, or
+        you are asked for it.
+
+        Config ID, assignment ID and Conditional Access servers are read from
+        %LOCALAPPDATA%\TeamViewerUpgrade\settings.json (outside the repo). Any
+        value that isn't there is asked for once and can be saved for next time.
 
     .PARAMETER InstallerPath
         Use an installer you already downloaded (.exe or .msi) instead of
@@ -21,8 +26,13 @@ function Start-TeamViewerUpgrade {
         An .msi also needs -ConfigId.
 
     .PARAMETER AssignmentId
-        Your TeamViewer assignment ID. With the MSI installer, assigns the device to
-        your company silently, without the "Company assignment" prompt.
+        Your TeamViewer assignment ID. Assigns the device to your company silently,
+        without the "Company assignment" prompt. Works with the .exe and .msi.
+        Saved encrypted in your local settings file.
+
+    .PARAMETER ConditionalAccessServers
+        TeamViewer Conditional Access servers to write to the registry after the
+        install, if your company uses Conditional Access.
 
     .PARAMETER Remove
         Remove TeamViewer completely instead of upgrading it. No download is needed.
@@ -48,15 +58,15 @@ function Start-TeamViewerUpgrade {
         Start-TeamViewerUpgrade -InstallerPath .\TeamViewer_Host_Setup_x64.exe -ComputerName PC-01, PC-02
 
     .EXAMPLE
-        Start-TeamViewerUpgrade -InstallerPath .\TeamViewer_Host.msi -ConfigId 6f4sc3y -AssignmentId 0001ABC... -ComputerName PC-01
-        Silent install and company assignment with no prompt on the remote computer.
+        Start-TeamViewerUpgrade -ComputerName PC-01, PC-02
+        Uses the values in your local settings file, and asks for any that are missing.
 
     .EXAMPLE
         Start-TeamViewerUpgrade -Remove -ComputerName PC-01, PC-02 -WhatIf
     #>
     [CmdletBinding(SupportsShouldProcess, DefaultParameterSetName = 'Upgrade')]
     param(
-        [Parameter(Mandatory, ParameterSetName = 'Upgrade')]
+        [Parameter(ParameterSetName = 'Upgrade')]
         [Parameter(ParameterSetName = 'UpgradeFromFile')]
         [ValidateNotNullOrEmpty()]
         [string]$ConfigId,
@@ -69,6 +79,10 @@ function Start-TeamViewerUpgrade {
         [Parameter(ParameterSetName = 'UpgradeFromFile')]
         [ValidateNotNullOrEmpty()]
         [string]$AssignmentId,
+
+        [Parameter(ParameterSetName = 'Upgrade')]
+        [Parameter(ParameterSetName = 'UpgradeFromFile')]
+        [string[]]$ConditionalAccessServers,
 
         [Parameter(Mandatory, ParameterSetName = 'Remove')]
         [switch]$Remove,
@@ -111,14 +125,16 @@ function Start-TeamViewerUpgrade {
         $installerFile = $null
         $newVersion    = $null
 
-        # Check option combinations before anything is downloaded or changed
-        $isMsi = $InstallerPath -like '*.msi'
-        if ($isMsi -and -not $ConfigId) {
-            throw '-InstallerPath with an .msi also needs -ConfigId, so your custom settings are applied.'
-        }
-        if ($AssignmentId -and -not $isMsi) {
-            throw ('-AssignmentId needs the TeamViewer Host MSI. Download TeamViewer_Host.msi from the ' +
-                   'TeamViewer Management Console and pass it with -InstallerPath.')
+        # Fill in config ID, assignment ID and Conditional Access servers from the
+        # local settings file, asking for any that are missing
+        if ($action -eq 'Upgrade') {
+            $isMsi    = $InstallerPath -like '*.msi'
+            $settings = Get-TeamViewerSetting -ConfigId $ConfigId -AssignmentId $AssignmentId `
+                            -ConditionalAccessServers $ConditionalAccessServers `
+                            -NeedConfigId:(-not $InstallerPath -or $isMsi)
+            $ConfigId                 = $settings.ConfigId
+            $AssignmentId             = $settings.AssignmentId
+            $ConditionalAccessServers = $settings.ConditionalAccessServers
         }
 
         try {
@@ -148,6 +164,7 @@ function Start-TeamViewerUpgrade {
                     InstallerFile = $installerFile
                     ConfigId      = $ConfigId
                     AssignmentId  = $AssignmentId
+                    ConditionalAccessServers = @($ConditionalAccessServers)
                     NewVersion    = $newVersion
                     Force         = $Force.IsPresent
                     KeepSettings  = $KeepSettings.IsPresent
