@@ -29,13 +29,15 @@ Each run downloads into its own new folder, for example `%TEMP%\TeamViewerUpgrad
 
 ### Private values stay on your computer
 
-Your config ID, assignment ID and Conditional Access servers are never stored in this repo. The first time you run the script it asks for any value it doesn't have and offers to save it to:
+Your config IDs, assignment ID and Conditional Access servers are never stored in this repo. The first time you run the script it asks for any value it doesn't have and offers to save it to:
 
 ```
 %LOCALAPPDATA%\TeamViewerUpgrade\settings.json
 ```
 
 That file is in your Windows profile, not in the repo folder, so it can't be committed by accident. The assignment ID is encrypted with Windows DPAPI, so only your Windows account on that computer can read it. After that, the script reads the values from the file and doesn't ask again. Any value you pass on the command line is used instead of the saved one.
+
+You can save two config IDs, one for each TeamViewer build you deploy: `OnAir` and `Office`. Choose one with `-Config`. If you leave it out, the script asks which one to use, so the wrong build is never installed by accident. The first time you use each config, the script asks for its config ID. The assignment ID and Conditional Access servers are shared by both.
 
 To change the saved values, delete the file and run the script again.
 
@@ -75,10 +77,10 @@ PowerShell-TeamViewer-Upgrade/
 
 Run PowerShell as an administrator.
 
-Upgrade this computer (the first run asks for your values and offers to save them):
+Upgrade this computer with the office build (the first run asks for your values and offers to save them):
 
 ```powershell
-.\Start-TeamViewerUpgrade.ps1
+.\Start-TeamViewerUpgrade.ps1 -Config Office
 ```
 
 Upgrade several computers (separate names with commas):
@@ -87,10 +89,10 @@ Upgrade several computers (separate names with commas):
 .\Start-TeamViewerUpgrade.ps1 -ComputerName PC-01, PC-02, PC-03
 ```
 
-Upgrade every computer in a text file (one name per line):
+Upgrade every computer in a text file (one name per line) with the on-air build:
 
 ```powershell
-.\Start-TeamViewerUpgrade.ps1 -ComputerName (Get-Content .\computers.txt)
+.\Start-TeamViewerUpgrade.ps1 -Config OnAir -ComputerName (Get-Content .\computers.txt)
 ```
 
 Use an installer you already downloaded (it is still checked for a TeamViewer signature):
@@ -135,7 +137,8 @@ Start-TeamViewerUpgrade -ConfigId 1234 -ComputerName PC-01, PC-02 |
 
 | Parameter | Required | Description |
 |---|---|---|
-| `-ConfigId` | No | Your TeamViewer custom configuration ID. Read from your settings file, or asked for |
+| `-Config` | No | `OnAir` or `Office`: which saved config ID to use. Asked for if left out |
+| `-ConfigId` | No | A config ID to use instead of a saved one |
 | `-InstallerPath` | No | Use an installer you already downloaded (`.exe` or `.msi`) |
 | `-AssignmentId` | No | Assigns the device to your company silently. Read from your settings file, or asked for |
 | `-ConditionalAccessServers` | No | Conditional Access servers for the registry. Read from your settings file, or asked for |
