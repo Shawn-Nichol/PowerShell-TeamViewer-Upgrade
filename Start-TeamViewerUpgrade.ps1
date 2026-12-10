@@ -11,6 +11,9 @@
     local settings file (%LOCALAPPDATA%\TeamViewerUpgrade\settings.json), or
     you are asked for it.
 
+.PARAMETER Config
+    Which saved config ID to use: OnAir or Office. If left out, you are asked.
+
 .PARAMETER InstallerPath
     Use an installer you already downloaded (.exe or .msi) instead of downloading one.
     An .msi also needs -ConfigId.
@@ -51,8 +54,9 @@
     .\Start-TeamViewerUpgrade.ps1 -InstallerPath .\TeamViewer_Host_Setup_x64.exe -ComputerName PC-01, PC-02
 
 .EXAMPLE
-    .\Start-TeamViewerUpgrade.ps1 -ComputerName (Get-Content .\computers.txt)
-    Upgrades every computer listed in a text file, one name per line.
+    .\Start-TeamViewerUpgrade.ps1 -Config OnAir -ComputerName (Get-Content .\computers.txt)
+    Upgrades every computer listed in a text file, one name per line, with the
+    on-air config.
 
 .EXAMPLE
     .\Start-TeamViewerUpgrade.ps1 -Remove -ComputerName PC-01, PC-02
@@ -67,6 +71,11 @@ param(
     [Parameter(ParameterSetName = 'UpgradeFromFile')]
     [ValidateNotNullOrEmpty()]
     [string]$ConfigId,
+
+    [Parameter(ParameterSetName = 'Upgrade')]
+    [Parameter(ParameterSetName = 'UpgradeFromFile')]
+    [ValidateSet('OnAir', 'Office')]
+    [string]$Config,
 
     [Parameter(Mandatory, ParameterSetName = 'UpgradeFromFile')]
     [ValidateScript({ Test-Path -Path $_ -PathType Leaf })]
